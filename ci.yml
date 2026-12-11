@@ -1,0 +1,27 @@
+name: CI
+on: push
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: wiremit
+          POSTGRES_USER: wiremit
+          POSTGRES_HOST_AUTH_METHOD: trust  # throwaway test database, no password
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U wiremit" --health-interval 3s --health-retries 20
+    env:
+      DB_HOST: localhost
+      DB_NAME: wiremit
+      DB_USER: wiremit
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: psql -h localhost -U wiremit -d wiremit -v ON_ERROR_STOP=1 -f schema.sql -f seed.sql
+      - run: pytest -v
